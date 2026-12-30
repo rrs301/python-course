@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+pypdf
+browserbase
+openai
+python-dotenv
+sqlalchemy
+psycopg[binary]

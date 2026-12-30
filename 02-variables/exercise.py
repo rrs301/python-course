@@ -1,0 +1,5 @@
+food = input("What is your favorite food? ")
+country = input("Which country is it from? ")
+food = food.strip().title()
+country = country.strip().title()
+print(f"You love {food} from {country}!")

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Script Writer</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-zinc-950 p-10 text-white">
+  <h1 class="text-3xl font-bold text-yellow-400">Script Writer</h1>
+  <input id="topic" placeholder="Your topic" class="mt-6 w-96 rounded bg-zinc-800 p-3">
+  <button id="write" class="rounded bg-yellow-400 p-3 font-bold text-black">Write script</button>
+  <pre id="script" class="mt-6 text-lg whitespace-pre-wrap"></pre>
+  <script>
+    document.getElementById("write").onclick = async () => {
+      const topic = document.getElementById("topic").value
+      const response = await fetch("/api/script", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ topic: topic }),
+      })
+      const data = await response.json()
+      document.getElementById("script").textContent = data.script
+    }
+  </script>
+</body>
+</html>

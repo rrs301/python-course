@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Job Finder</title>
+  <style>
+    :root { color-scheme: dark; --bg:#111318; --card:#1a1d24; --field:#0d0f13; --text:#e8eaf0; --muted:#9aa1b1; --accent:#f5c518; --on-accent:#111318; --bad:#ff8a80; --line:#2a2f3a; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+    main { max-width: 860px; margin: 0 auto; padding: 40px 20px 60px; }
+    h1 { margin: 0 0 4px; font-size: 1.9rem; }
+    .lead { margin: 0 0 28px; color: var(--muted); }
+    form { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; display:grid; gap:16px; }
+    label { display:grid; gap:6px; font-weight:600; font-size:.95rem; }
+    input[type=text], input[type=file] { font: inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--field); color:var(--text); font-weight:400; }
+    input::file-selector-button { font: inherit; margin-right:10px; padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); cursor:pointer; }
+    input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button { font: inherit; font-weight:700; padding:12px 18px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); cursor:pointer; justify-self:start; }
+    button { display:inline-flex; align-items:center; gap:10px; }
+    button:disabled { opacity:.75; cursor:wait; }
+    .spinner { display:none; width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; }
+    button.busy .spinner { display:inline-block; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration:2s; } }
+    .status { margin:20px 0 0; color:var(--muted); min-height:1.4em; }
+    .error { margin:20px 0 0; padding:12px 14px; border:1px solid var(--bad); border-left-width:4px; border-radius:8px; background:rgba(255,138,128,.08); color:var(--text); }
+    .error strong { display:block; color:var(--bad); margin-bottom:2px; }
+    .error[hidden] { display:none; }
+    h2 { margin:32px 0 12px; font-size:1.25rem; }
+    .jobs { display:grid; gap:14px; }
+    .job { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+    .job header { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+    .job h3 { margin:0; font-size:1.1rem; }
+    .company { color:var(--muted); margin-top:2px; }
+    .score { flex:none; font-weight:700; font-size:1.05rem; padding:6px 10px; border-radius:8px; border:1px solid var(--accent); color:var(--accent); }
+    .job.top { border-color:var(--accent); }
+    .actions { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; flex-wrap:wrap; }
+    .actions .view { margin-top:0; }
+    button.mark { padding:8px 14px; font-weight:600; background:transparent; color:var(--text); border:1px solid var(--line); }
+    button.mark:hover { border-color:var(--accent); }
+    button.mark[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+    .list-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:32px 0 12px; }
+    .list-head h2 { margin:0; }
+    .download { padding:8px 14px; border:1px solid var(--accent); border-radius:8px; color:var(--accent); font-weight:600; text-decoration:none; }
+    .download:hover { background:var(--accent); color:var(--on-accent); }
+    .download[hidden] { display:none; }
+    .buttons { display:flex; gap:8px; flex-wrap:wrap; }
+    button.remove { padding:8px 14px; font-weight:600; background:transparent; color:var(--muted); border:1px solid var(--line); }
+    button.remove:hover { color:var(--bad); border-color:var(--bad); }
+    .confirm { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px; padding:10px 12px; border:1px solid var(--bad); border-radius:8px; background:rgba(255,138,128,.08); }
+    .confirm[hidden] { display:none; }
+    .confirm p { margin:0; flex:1; min-width:180px; }
+    .confirm button { padding:8px 14px; }
+    .confirm .yes { background:var(--bad); color:var(--on-accent); }
+    .confirm .no { background:transparent; color:var(--text); border:1px solid var(--line); }
+    .job.applied h3::after { content:"Applied"; margin-left:10px; padding:2px 8px; border-radius:999px; font-size:.75rem; font-weight:600; vertical-align:middle; border:1px solid var(--muted); color:var(--muted); }
+    .view { display:inline-block; margin-top:14px; color:var(--accent); font-weight:600; text-decoration:none; }
+    .view:hover { text-decoration:underline; }
+    .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px; }
+    .cols h4 { margin:0 0 6px; font-size:.85rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .cols ul { margin:0; padding-left:18px; }
+    .advice { margin:14px 0 0; padding-top:12px; border-top:1px solid var(--line); }
+    .empty { color:var(--muted); }
+    @media (max-width:600px) { .cols { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>AI Job Finder</h1>
+  <p class="lead">Upload your resume, type the job you want, and see how well open jobs match you.</p>
+
+  <form id="search-form">
+    <label>Resume (PDF)
+      <input type="file" name="resume" accept="application/pdf,.pdf" required>
+    </label>
+    <label>Job title
+      <input type="text" name="title" placeholder="e.g. Frontend Developer" maxlength="80" required>
+    </label>
+    <button type="submit" id="find"><span class="spinner" aria-hidden="true"></span><span id="find-label">Find jobs</span></button>
+  </form>
+
+  <div class="error" id="error" role="alert" hidden><strong id="error-title">The search did not work</strong><span id="error-text"></span></div>
+  <p class="status" id="status" role="status"></p>
+
+  <div class="list-head">
+    <h2 id="results-title">Saved jobs</h2>
+    <a class="download" id="download" href="/api/jobs.csv" download hidden>Download CSV</a>
+  </div>
+  <div class="jobs" id="jobs"></div>
+</main>
+
+<script>
+  const form = document.getElementById("search-form");
+  const button = document.getElementById("find");
+  const statusEl = document.getElementById("status");
+  const jobsEl = document.getElementById("jobs");
+
+  const buttonLabel = document.getElementById("find-label");
+  const errorEl = document.getElementById("error");
+  const errorText = document.getElementById("error-text");
+  let searching = false;
+  let timer = null;
+
+  function setStatus(text) {
+    statusEl.textContent = text;
+  }
+
+  function showError(text, title = "The search did not work") {
+    document.getElementById("error-title").textContent = title;
+    errorText.textContent = text;
+    errorEl.hidden = !text;
+  }
+
+  function setBusy(busy) {
+    searching = busy;
+    button.disabled = busy;
+    button.classList.toggle("busy", busy);
+    form.setAttribute("aria-busy", String(busy));
+    clearInterval(timer);
+    if (busy) {
+      const start = Date.now();
+      buttonLabel.textContent = "Searching…";
+      setStatus("Finding open jobs and comparing them with your resume. This takes about 15 seconds.");
+      timer = setInterval(() => {
+        buttonLabel.textContent = `Searching… ${Math.round((Date.now() - start) / 1000)}s`;
+      }, 1000);
+    } else {
+      buttonLabel.textContent = "Find jobs";
+    }
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function list(title, items) {
+    const box = el("div");
+    box.append(el("h4", "", title));
+    const ul = el("ul");
+    (items.length ? items : ["—"]).forEach(item => ul.append(el("li", "", item)));
+    box.append(ul);
+    return box;
+  }
+
+  function showJobs(jobs) {
+    jobsEl.replaceChildren();
+    document.getElementById("download").hidden = !jobs.length;
+    if (!jobs.length) {
+      jobsEl.append(el("p", "empty", "No jobs yet."));
+      return;
+    }
+    [...jobs].sort((a, b) => b.score - a.score).forEach((job, index) => {
+      const card = el("article", index === 0 ? "job top" : "job");
+      card.classList.toggle("applied", job.applied);
+      const header = el("header");
+      const info = el("div");
+      info.append(el("h3", "", job.title), el("div", "company", job.company));
+      header.append(info, el("span", "score", job.score + "%"));
+
+      const cols = el("div", "cols");
+      cols.append(list("Matching skills", job.matching), list("Missing skills", job.missing));
+
+      card.append(header, cols);
+      if (job.advice) card.append(el("p", "advice", job.advice));
+      const link = el("a", "view", "View job →");
+      link.href = job.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const mark = el("button", "mark");
+      mark.type = "button";
+      const showMark = applied => {
+        mark.textContent = applied ? "✓ Applied" : "Mark as applied";
+        mark.setAttribute("aria-pressed", String(applied));
+        card.classList.toggle("applied", applied);
+      };
+      showMark(job.applied);
+      mark.addEventListener("click", async () => {
+        if (mark.disabled) return;
+        mark.disabled = true;
+        try {
+          const response = await fetch(`/api/jobs/${job.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ applied: !job.applied }),
+          });
+          if (!response.ok) throw new Error(await serverMessage(response));
+          job.applied = (await response.json()).applied;
+          showMark(job.applied);
+          showError("");
+        } catch (error) {
+          showError(error instanceof TypeError ? "Could not reach the server. Check that it is running and try again." : error.message, "The applied mark was not saved");
+        } finally {
+          mark.disabled = false;
+        }
+      });
+      const remove = el("button", "remove", "Delete");
+      remove.type = "button";
+      const confirmBox = el("div", "confirm");
+      confirmBox.hidden = true;
+      const yes = el("button", "yes", "Yes, delete");
+      const no = el("button", "no", "Cancel");
+      yes.type = no.type = "button";
+      confirmBox.append(el("p", "", `Delete “${job.title}” from your saved jobs?`), yes, no);
+
+      remove.addEventListener("click", () => {
+        confirmBox.hidden = false;
+        remove.disabled = true;
+        no.focus();
+      });
+      no.addEventListener("click", () => {
+        confirmBox.hidden = true;
+        remove.disabled = false;
+        remove.focus();
+      });
+      yes.addEventListener("click", async () => {
+        if (yes.disabled) return;
+        yes.disabled = no.disabled = true;
+        yes.textContent = "Deleting…";
+        try {
+          const response = await fetch(`/api/jobs/${job.id}`, { method: "DELETE" });
+          if (!response.ok) throw new Error(await serverMessage(response));
+          showError("");
+          await loadSavedJobs();
+          setStatus("Job deleted.");
+        } catch (error) {
+          showError(error instanceof TypeError ? "Could not reach the server. Check that it is running and try again." : error.message, "The job was not deleted");
+          yes.disabled = no.disabled = false;
+          yes.textContent = "Yes, delete";
+        }
+      });
+
+      const buttons = el("div", "buttons");
+      buttons.append(mark, remove);
+      const actions = el("div", "actions");
+      actions.append(link, buttons);
+      card.append(actions, confirmBox);
+      jobsEl.append(card);
+    });
+  }
+
+  async function serverMessage(response) {
+    try {
+      const data = await response.json();
+      if (typeof data.detail === "string") return data.detail;
+      if (Array.isArray(data.detail)) {
+        return data.detail.map(item => {
+          const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+          return field ? `${field}: ${item.msg}` : item.msg;
+        }).join(" ");
+      }
+    } catch {}
+    return `The server answered with error ${response.status}. Please try again.`;
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (searching) return;
+    showError("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/search", { method: "POST", body: new FormData(form) });
+      if (!response.ok) throw new Error(await serverMessage(response));
+      const jobs = await response.json();
+      await loadSavedJobs();
+      setStatus(jobs.length ? `Found ${jobs.length} job${jobs.length === 1 ? "" : "s"}.` : "No open jobs found for this title.");
+    } catch (error) {
+      setStatus("");
+      showError(error instanceof TypeError ? "Could not reach the server. Check that it is running and try again." : error.message);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  async function loadSavedJobs() {
+    try {
+      const response = await fetch("/api/jobs");
+      showJobs(response.ok ? await response.json() : []);
+    } catch {
+      showJobs([]);
+    }
+  }
+
+  loadSavedJobs();
+</script>
+</body>
+</html>

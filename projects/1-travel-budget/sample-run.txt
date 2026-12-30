@@ -1,0 +1,4 @@
+Answers: tokyo, 2, 5, 3000, 800, 150, 40, 20
+Total:      $2,850.00
+Per person: $1,425.00
+CAREFUL: Near your limit. Only $150.00 left.
